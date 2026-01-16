@@ -1,0 +1,5 @@
+git-sync.sh
+git-watch.sh
+.env
+__pycache__/
+*.pyc
