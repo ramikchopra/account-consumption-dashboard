@@ -1,0 +1,27 @@
+# Account Consumption Dashboard Dependencies
+
+# Web Framework
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+
+# HTTP Client
+httpx>=0.25.0
+
+# Data Validation
+pydantic>=2.5.0
+
+# Environment Variables
+python-dotenv>=1.0.0
+
+# Date utilities
+python-dateutil>=2.8.0
+
+# OpenAI (for AI Analyst)
+openai>=1.3.0
+
+# Salesforce API (optional - for real connection)
+# simple-salesforce>=1.12.0
+
+# Async Support (optional)
+# aiofiles>=23.2.0
+

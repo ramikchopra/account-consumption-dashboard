@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Consumption Dashboard | Databricks</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                    <span>ConsumptionIQ</span>
+                </div>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-label">OVERVIEW</div>
+                <a href="#" class="nav-item active" data-view="dashboard">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                        <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="#" class="nav-item" data-view="accounts">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 21h18M3 10h18M3 7l9-4 9 4M4 10v11M20 10v11"/>
+                    </svg>
+                    Key Accounts
+                </a>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-label">ANALYTICS</div>
+                <a href="#" class="nav-item" data-view="usecases">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 20V10M12 20V4M6 20v-6"/>
+                    </svg>
+                    DBU by Use Case
+                </a>
+                <a href="#" class="nav-item" data-view="products">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                    Product Usage
+                </a>
+                <a href="#" class="nav-item" data-view="pipeline">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                    </svg>
+                    Pipeline
+                </a>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-label">TARGETS</div>
+                <a href="#" class="nav-item" data-view="target">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+                    </svg>
+                    Quota Tracking
+                </a>
+            </div>
+            
+            <!-- Connections Section -->
+            <div class="nav-section">
+                <div class="nav-label">CONNECTIONS</div>
+                
+                <div class="connection-item" id="salesforce-connection">
+                    <div class="connection-info">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                        </svg>
+                        <span>Salesforce</span>
+                        <span class="status-badge disconnected" id="sf-status">Not Connected</span>
+                    </div>
+                    <button class="connect-btn" id="sf-connect-btn" onclick="connectSalesforce()">Connect</button>
+                </div>
+                
+                <div class="connection-item" id="gtmhub-connection">
+                    <div class="connection-info">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M3 9h18M9 21V9"/>
+                        </svg>
+                        <span>GTMHub</span>
+                        <span class="status-badge disconnected" id="gtm-status">Not Connected</span>
+                    </div>
+                    <button class="connect-btn" id="gtm-connect-btn" onclick="showGTMModal()">Connect</button>
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <div class="connection-status" id="connection-status">
+                    <span class="status-dot"></span>
+                    <span>Connecting...</span>
+                </div>
+            </div>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <h1 id="page-title">Dashboard</h1>
+                    <span class="last-updated" id="last-updated">Last updated: --</span>
+                </div>
+                <div class="header-center">
+                    <div class="date-range-picker">
+                        <label>Date Range:</label>
+                        <select id="date-range-select">
+                            <option value="7">Last 7 Days</option>
+                            <option value="14">Last 14 Days</option>
+                            <option value="30" selected>Last 30 Days</option>
+                            <option value="60">Last 60 Days</option>
+                            <option value="90">Last 90 Days</option>
+                            <option value="custom">Custom Range</option>
+                        </select>
+                        <div class="custom-date-inputs" id="custom-dates" style="display: none;">
+                            <input type="date" id="start-date" />
+                            <span>to</span>
+                            <input type="date" id="end-date" />
+                        </div>
+                        <button class="btn-apply" id="apply-dates-btn">Apply</button>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <!-- Auto-refresh controls -->
+                    <div class="auto-refresh-controls">
+                        <div class="auto-refresh-indicator active" id="auto-refresh-indicator" title="Auto-refresh active">
+                            <span class="pulse-dot"></span>
+                            <span class="indicator-text">Live</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="auto-refresh-toggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <select id="refresh-interval" class="refresh-interval-select">
+                            <option value="30">30s</option>
+                            <option value="60" selected>1m</option>
+                            <option value="120">2m</option>
+                            <option value="300">5m</option>
+                        </select>
+                    </div>
+                    <div id="refresh-flash" class="refresh-flash"></div>
+                    <button class="btn-refresh" id="refresh-btn">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M23 4v6h-6M1 20v-6h6"/>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                        </svg>
+                        Refresh
+                    </button>
+                </div>
+            </header>
+            
+            <!-- Dashboard View -->
+            <div class="view active" id="view-dashboard">
+
+                <!-- Consumption vs Forecast Section -->
+                <div class="section-header">
+                    <h2>Current Consumption vs Forecast</h2>
+                    <span class="section-subtitle">(Existing consumption only - excludes new use cases)</span>
+                </div>
+                
+                <div class="charts-grid single">
+                    <div class="chart-card wide">
+                        <div class="chart-header">
+                            <h3>Monthly Consumption: Actuals vs Forecast</h3>
+                        </div>
+                        <div class="chart-container" style="height: 400px;">
+                            <canvas id="chart-consumption-forecast"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Consumption by Account Cards -->
+                <div class="consumption-forecast-cards" id="consumption-forecast-cards">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+
+                <!-- Quarterly Charts Section -->
+                <div class="section-header">
+                    <h2>Quarterly Performance</h2>
+                    <div class="fiscal-controls">
+                        <span class="fiscal-label">Fiscal Year (Jan-Jan):</span>
+<select id="fiscal-year" class="fiscal-select">
+                                    <option value="2026" selected>FY 2026 (Jan 2025 - Jan 2026)</option>
+                                    <option value="2025">FY 2025</option>
+                                    <option value="2024">FY 2024</option>
+                                    <option value="2023">FY 2023</option>
+                                </select>
+                    </div>
+                </div>
+                
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>Pipeline Use Cases by Quarter (Excl. Live, Lost, $0)</h3>
+                        </div>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="chart-quarterly-usecases"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>$DBU by Quarter</h3>
+                        </div>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="chart-quarterly-dbu"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Pipeline by Stage Chart -->
+                <div class="charts-grid single">
+                    <div class="chart-card wide">
+                        <div class="chart-header">
+                            <h3>Use Case Pipeline by Stage (Excl. Live, Lost, $0)</h3>
+                            <div class="stage-legend">
+                                <span class="legend-item"><span class="dot" style="background: #e74c3c;"></span>Validating</span>
+                                <span class="legend-item"><span class="dot" style="background: #e67e22;"></span>Scoping</span>
+                                <span class="legend-item"><span class="dot" style="background: #f1c40f;"></span>Evaluating</span>
+                                <span class="legend-item"><span class="dot" style="background: #3498db;"></span>Confirming</span>
+                                <span class="legend-item"><span class="dot" style="background: #9b59b6;"></span>Onboarding</span>
+                            </div>
+                        </div>
+                        <div class="chart-container" style="height: 400px;">
+                            <canvas id="chart-pipeline-stage"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pipeline Summary Table -->
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3>Pipeline Summary (Excl. Live, Lost, $0)</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="pipeline-table">
+                            <thead>
+                                <tr>
+                                    <th>Account</th>
+                                    <th>Validating</th>
+                                    <th>Scoping</th>
+                                    <th>Evaluating</th>
+                                    <th>Confirming</th>
+                                    <th>Onboarding</th>
+                                    <th>Total Pipeline</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pipeline-table-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Quarterly Summary Table -->
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3>Quarterly Pipeline Summary (Excl. Live, Lost, $0)</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="quarterly-table">
+                            <thead>
+                                <tr>
+                                    <th>Account</th>
+                                    <th>Q1 Live UCs</th>
+                                    <th>Q1 Est. $DBU</th>
+                                    <th>Q2 Live UCs</th>
+                                    <th>Q2 Est. $DBU</th>
+                                    <th>Q3 Live UCs</th>
+                                    <th>Q3 Est. $DBU</th>
+                                    <th>Q4 Live UCs</th>
+                                    <th>Q4 Est. $DBU</th>
+                                </tr>
+                            </thead>
+                            <tbody id="quarterly-table-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Individual Use Cases Table -->
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3>Individual Use Cases Detail (Excl. Live, Lost, $0)</h3>
+                        <div class="table-controls">
+                            <select id="uc-account-filter" class="fiscal-select">
+                                <option value="all">All Accounts</option>
+                                <option value="Capital One Financial">Capital One</option>
+                                <option value="Citigroup">Citigroup</option>
+                                <option value="Bank of America">Bank of America</option>
+                                <option value="Wells Fargo">Wells Fargo</option>
+                            </select>
+                            <select id="uc-stage-filter" class="fiscal-select">
+                                <option value="all">All Stages</option>
+                                <option value="Validating">Validating</option>
+                                <option value="Scoping">Scoping</option>
+                                <option value="Evaluating">Evaluating</option>
+                                <option value="Confirming">Confirming</option>
+                                <option value="Onboarding">Onboarding</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-container" style="max-height: 500px; overflow-y: auto;">
+                        <table class="data-table" id="usecases-table">
+                            <thead>
+                                <tr>
+                                    <th>Account</th>
+                                    <th>Use Case Name</th>
+                                    <th>Stage</th>
+                                    <th>Est. $DBU/Qtr</th>
+                                    <th>Owner</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usecases-table-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer" id="usecases-summary">
+                        <!-- Summary populated by JS -->
+                    </div>
+                </div>
+                
+                <!-- Accounts Table -->
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3>Key Account $DBU Metrics</h3>
+                        <span class="table-subtitle" id="table-date-range">Showing last 30 days</span>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Account</th>
+                                    <th>Owner</th>
+                                    <th>Current Period $DBU</th>
+                                    <th>Previous Period $DBU</th>
+                                    <th>Change</th>
+                                    <th>Use Cases</th>
+                                    <th>Trend</th>
+                                </tr>
+                            </thead>
+                            <tbody id="accounts-table-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- AI Chat Interface -->
+            <div class="ai-chat-container">
+                <div class="ai-chat-header">
+                    <div class="ai-avatar">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                            <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18a2.5 2.5 0 0 0 2.5-2.5A2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z"/>
+                        </svg>
+                    </div>
+                    <span>Ask AI Analyst</span>
+                    <button class="chat-toggle" id="chat-toggle">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 15l-6-6-6 6"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="ai-chat-body" id="chat-body">
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="chat-message ai">
+                            <div class="message-content">
+                                👋 Hi! I'm your AI analyst. Ask me anything about your accounts, DBU consumption, product usage, or targets. Try questions like:
+                                <ul>
+                                    <li>"What's the week over week DBU change by use case?"</li>
+                                    <li>"Which products increased this month?"</li>
+                                    <li>"How am I tracking against my target?"</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-input-container">
+                        <input type="text" id="chat-input" placeholder="Ask about your data..." />
+                        <button id="chat-send" class="chat-send-btn">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- GTMHub Connection Modal -->
+    <div class="modal-overlay" id="gtm-modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🔗 Connect GTMHub</h2>
+                <button class="modal-close" onclick="closeGTMModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Enter your Databricks Personal Access Token to connect to GTM Analytics.</p>
+                
+                <div class="form-group">
+                    <label for="databricks-token">Databricks Token</label>
+                    <input type="password" id="databricks-token" placeholder="dapi..." />
+                    <small>Generate at: Databricks → User Settings → Access Tokens</small>
+                </div>
+                
+                <div class="modal-actions">
+                    <button class="btn-secondary" onclick="closeGTMModal()">Cancel</button>
+                    <button class="btn-primary" onclick="connectGTMHub()">Connect</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/static/app.js"></script>
+</body>
+</html>
+
